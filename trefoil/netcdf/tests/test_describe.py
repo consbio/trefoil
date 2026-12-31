@@ -15,6 +15,7 @@ def test_describe_text_variables():
         dataset.createVariable('height', 'f4', ('station',))[:] = [2, -4, 9]
 
         variables = describe(dataset)['variables']
+        assert dataset.isopen()
 
     assert variables['labels']['name'] == 'Station labels'
     for name in ('station', 'labels'):
@@ -38,3 +39,14 @@ def test_describe_skips_text_spatial_coordinates():
     assert 'spatial_grid' not in variables['height']
     assert variables['height']['max'] == 4
     assert variables['y']['interval'] == 1
+
+
+def test_describe_closes_own_dataset(monkeypatch):
+    dataset = Dataset('example.nc', 'w', diskless=True, persist=False)
+    monkeypatch.setattr('trefoil.netcdf.describe.Dataset', lambda path: dataset)
+    try:
+        describe('example.nc')
+        assert not dataset.isopen()
+    finally:
+        if dataset.isopen():
+            dataset.close()

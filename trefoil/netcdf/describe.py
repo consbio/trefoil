@@ -28,9 +28,10 @@ def get_interval(data):
 
 def describe(path_or_dataset):
     if isinstance(path_or_dataset, string_types):
-        dataset = Dataset(path_or_dataset)
-    else:
-        dataset = path_or_dataset
+        with Dataset(path_or_dataset) as dataset:
+            return describe(dataset)
+
+    dataset = path_or_dataset
 
     description = {
         'dimensions': {},
