@@ -63,7 +63,8 @@ def describe(path_or_dataset):
             'name': attributes.get('long_name') or attributes.get('standard_name') or variable_name
         }
 
-        if dtype not in ('str', ):
+        is_numeric = numpy.issubdtype(variable.dtype, numpy.number)
+        if is_numeric:
             if len(variable.shape) > 2:
                 # Avoid loading the entire array into memory by iterating along the first index (usually time)
                 variable_info.update({
@@ -77,7 +78,7 @@ def describe(path_or_dataset):
                     'max': data.max().item()
                 })
 
-        if variable_name in dataset.dimensions and dtype not in ('str', ):
+        if variable_name in dataset.dimensions and is_numeric:
             dimension_variable = dataset.variables[variable_name]
             if len(dimension_variable.dimensions) == 1:  # range dimensions don't make sense for interval
                 interval = get_interval(dimension_variable)
@@ -94,7 +95,10 @@ def describe(path_or_dataset):
                 y_variable_name = None
                 time_variable_name = None
                 for dimension_name in (x for x in variable.dimensions if x in dataset.variables):
-                    attributes = get_ncattrs(dataset.variables[dimension_name])
+                    coordinate = dataset.variables[dimension_name]
+                    if not numpy.issubdtype(coordinate.dtype, numpy.number):
+                        continue
+                    attributes = get_ncattrs(coordinate)
                     standard_name = attributes.get('standard_name', None)
                     if standard_name in X_DIMENSION_STANDARD_NAMES or dimension_name in X_DIMENSION_COMMON_NAMES:
                         x_variable_name = dimension_name
